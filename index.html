@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ساتورن - ألعاب العائلة والأصدقاء</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDEMO_KEY_REPLACE_WITH_YOURS",
+    authDomain: "saturn-games.firebaseapp.com",
+    projectId: "saturn-games",
+    storageBucket: "saturn-games.appspot.com",
+    messagingSenderId: "123456789",
+    appId: "1:123456789:web:abcdef"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+
+  window.saturnAuth = { auth, provider, signInWithPopup, signOut, onAuthStateChanged };
+
+  onAuthStateChanged(auth, (user) => {
+    window.currentUser = user;
+    updateAuthUI(user);
+  });
+
+  function updateAuthUI(user) {
+    const loginBtn = document.getElementById('loginBtn');
+    const userInfo = document.getElementById('userInfo');
+    if (!loginBtn) return;
+    if (user) {
+      loginBtn.style.display = 'none';
+      if (userInfo) {
+        userInfo.style.display = 'flex';
+        userInfo.querySelector('.user-name').textContent = user.displayName || user.email;
+      }
+    } else {
+      loginBtn.style.display = 'flex';
+      if (userInfo) userInfo.style.display = 'none';
+    }
+  }
+
+  window.handleLogin = async () => {
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (e) {
+      showDemoModal();
+    }
+  };
+
+  window.handleLogout = async () => {
+    await signOut(auth);
+  };
+</script>
+
+<style>
+:root {
+  --brown:    #4a2e1a;
+  --copper:   #c47c3a;
+  --copper-light: #e09b5a;
+  --teal:     #1e6b6b;
+  --teal-light: #2a8f8f;
+  --beige:    #f5efe6;
+  --beige-dark: #ede3d5;
+  --cream:    #faf6f0;
+  --text-main:#2d1e0f;
+  --text-mid: #5a3e28;
+  --text-soft:#8a6a50;
+  --shadow-sm: 0 2px 12px rgba(74,46,26,0.08);
+  --shadow-md: 0 6px 28px rgba(74,46,26,0.12);
+  --shadow-lg: 0 16px 48px rgba(74,46,26,0.15);
+  --radius:   14px;
+  --radius-sm:8px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Tajawal', sans-serif;
+  background: var(--cream);
+  color: var(--text-main);
+  overflow-x: hidden;
+}
+
+/* ── NAVBAR ── */
+.navbar {
+  position: fixed; top:0; right:0; left:0; z-index:100;
+  background: rgba(250,246,240,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(196,124,58,0.15);
+  padding: 0 clamp(16px,4vw,48px);
+  height: 68px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-brand {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none;
+}
+.nav-logo-svg { width: 40px; height: 40px; }
+.nav-brand-text {
+  font-size: 1.4rem; font-weight: 900;
+  color: var(--brown);
+  letter-spacing: -0.5px;
+}
+.nav-links {
+  display: flex; gap: 28px; list-style: none;
+  align-items: center;
+}
+.nav-links a {
+  color: var(--text-mid); text-decoration: none;
+  font-size: 0.95rem; font-weight: 500;
+  transition: color .2s;
+}
+.nav-links a:hover { color: var(--copper); }
+.nav-actions { display:flex; align-items:center; gap:12px; }
+
+#loginBtn {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--brown); color: #fff;
+  border: none; border-radius: 50px;
+  padding: 9px 22px; font-family: 'Tajawal', sans-serif;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  transition: all .25s;
+}
+#loginBtn:hover { background: var(--copper); transform: translateY(-1px); }
+
+#userInfo {
+  display: none; align-items: center; gap: 10px;
+}
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--copper); display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 800; font-size: 1rem;
+}
+.user-name { font-weight: 700; color: var(--brown); font-size: 0.9rem; }
+.logout-btn {
+  background: none; border: 1px solid rgba(74,46,26,0.2);
+  border-radius: 50px; padding: 5px 14px;
+  color: var(--text-soft); font-family: 'Tajawal',sans-serif;
+  font-size: 0.85rem; cursor: pointer;
+  transition: all .2s;
+}
+.logout-btn:hover { border-color: var(--copper); color: var(--copper); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  background: linear-gradient(160deg, #2d1e0f 0%, #4a2e1a 45%, #1e4a4a 100%);
+  display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+  padding: 100px clamp(16px,5vw,80px) 60px;
+}
+
+.hero-bg-shapes { position: absolute; inset: 0; pointer-events: none; }
+.orbit {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(196,124,58,0.2);
+  animation: spin linear infinite;
+}
+.orbit-1 { width:600px; height:600px; top:-200px; right:-150px; animation-duration:40s; }
+.orbit-2 { width:400px; height:400px; bottom:-100px; left:-100px; animation-duration:28s; animation-direction:reverse; }
+.orbit-3 { width:200px; height:200px; top:30%; left:15%; animation-duration:20s; border-color: rgba(30,107,107,0.25); }
+
+@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+.star-field { position:absolute; inset:0; }
+.star {
+  position: absolute; border-radius: 50%;
+  background: rgba(255,255,255,0.7);
+  animation: twinkle ease-in-out infinite;
+}
+@keyframes twinkle { 0%,100%{opacity:.3;transform:scale(1)} 50%{opacity:1;transform:scale(1.3)} }
+
+.hero-planet {
+  position: absolute;
+  animation: float 6s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-18px)} }
+
+.hero-content {
+  position: relative; z-index: 2;
+  max-width: 700px; text-align: center;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(196,124,58,0.2); border: 1px solid rgba(196,124,58,0.35);
+  border-radius: 50px; padding: 6px 18px; margin-bottom: 28px;
+  color: var(--copper-light); font-size: 0.9rem; font-weight: 600;
+  animation: fadeUp .6s ease both;
+}
+.hero-title {
+  font-size: clamp(2.2rem, 6vw, 4rem);
+  font-weight: 900; color: #fff; line-height: 1.2;
+  margin-bottom: 20px;
+  animation: fadeUp .7s ease .1s both;
+}
+.hero-title span { color: var(--copper-light); }
+.hero-sub {
+  font-size: 1.1rem; color: rgba(255,255,255,0.7);
+  margin-bottom: 40px; line-height: 1.8;
+  animation: fadeUp .7s ease .2s both;
+}
+.hero-cta {
+  display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
+  animation: fadeUp .7s ease .3s both;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--copper), var(--copper-light));
+  color: #fff; border: none; border-radius: 50px;
+  padding: 14px 36px; font-family: 'Tajawal',sans-serif;
+  font-size: 1.05rem; font-weight: 800; cursor: pointer;
+  box-shadow: 0 6px 24px rgba(196,124,58,0.4);
+  transition: all .25s;
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 10px 32px rgba(196,124,58,0.5); }
+
+.btn-outline {
+  background: rgba(255,255,255,0.08);
+  color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 50px;
+  padding: 14px 36px; font-family: 'Tajawal',sans-serif;
+  font-size: 1.05rem; font-weight: 700; cursor: pointer;
+  backdrop-filter: blur(8px); transition: all .25s;
+}
+.btn-outline:hover { background: rgba(255,255,255,0.15); transform: translateY(-3px); }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── STATS BAR ── */
+.stats-bar {
+  background: var(--brown);
+  padding: 28px clamp(16px,5vw,80px);
+  display: flex; justify-content: center; flex-wrap: wrap; gap: 0;
+}
+.stat-item {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 12px 32px; position: relative;
+  animation: fadeUp .5s ease both;
+}
+.stat-item:not(:last-child)::after {
+  content:''; position:absolute; left:0; top:20%;
+  height:60%; width:1px; background: rgba(196,124,58,0.3);
+}
+.stat-num { font-size: 1.8rem; font-weight: 900; color: var(--copper-light); }
+.stat-label { font-size: 0.85rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
+
+/* ── SECTION COMMONS ── */
+section { padding: 80px clamp(16px,5vw,80px); }
+.section-header { text-align: center; margin-bottom: 52px; }
+.section-tag {
+  display: inline-block;
+  background: rgba(196,124,58,0.1); color: var(--copper);
+  border: 1px solid rgba(196,124,58,0.25);
+  border-radius: 50px; padding: 5px 16px;
+  font-size: 0.85rem; font-weight: 700; margin-bottom: 14px;
+}
+.section-title {
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 900; color: var(--brown);
+}
+.section-sub {
+  color: var(--text-soft); margin-top: 10px;
+  font-size: 1rem; max-width: 480px; margin-inline: auto;
+  line-height: 1.7;
+}
+
+/* ── FILTERS ── */
+.filter-bar {
+  display: flex; gap: 10px; justify-content: center;
+  flex-wrap: wrap; margin-bottom: 40px;
+}
+.filter-btn {
+  background: #fff; border: 1px solid rgba(74,46,26,0.15);
+  border-radius: 50px; padding: 8px 20px;
+  color: var(--text-mid); font-family: 'Tajawal',sans-serif;
+  font-size: 0.9rem; font-weight: 600; cursor: pointer;
+  transition: all .2s;
+}
+.filter-btn:hover, .filter-btn.active {
+  background: var(--brown); color: #fff; border-color: var(--brown);
+}
+
+/* ── GAME CARDS ── */
+.games-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+.game-card {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: all .3s cubic-bezier(.25,.8,.25,1);
+  cursor: pointer;
+  position: relative;
+  animation: fadeUp .5s ease both;
+}
+.game-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lg);
+}
+.game-card:hover .card-glow { opacity: 1; }
+
+.card-glow {
+  position: absolute; inset: 0; border-radius: var(--radius);
+  border: 1.5px solid var(--copper);
+  opacity: 0; transition: opacity .3s;
+  pointer-events: none;
+}
+
+.card-header {
+  padding: 24px 20px 16px;
+  display: flex; align-items: flex-start; justify-content: space-between;
+}
+.card-icon {
+  width: 56px; height: 56px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem;
+  flex-shrink: 0;
+}
+.card-badge {
+  font-size: 0.78rem; font-weight: 700;
+  padding: 4px 12px; border-radius: 50px;
+}
+.badge-action { background: rgba(196,124,58,0.12); color: var(--copper); }
+.badge-puzzle { background: rgba(30,107,107,0.12); color: var(--teal); }
+.badge-social { background: rgba(74,46,26,0.1); color: var(--brown); }
+.badge-creative { background: rgba(160,80,120,0.1); color: #a05078; }
+.badge-team { background: rgba(50,130,80,0.1); color: #328050; }
+.badge-trivia { background: rgba(80,100,180,0.1); color: #5064b4; }
+
+.card-body { padding: 0 20px 16px; }
+.card-title {
+  font-size: 1.1rem; font-weight: 800; color: var(--brown);
+  margin-bottom: 6px;
+}
+.card-desc {
+  font-size: 0.9rem; color: var(--text-soft);
+  line-height: 1.6;
+}
+.card-footer {
+  padding: 14px 20px;
+  border-top: 1px solid rgba(74,46,26,0.07);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-stars { color: var(--copper); font-size: 0.9rem; }
+.card-players { font-size: 0.82rem; color: var(--text-soft); }
+
+.card-play-btn {
+  background: linear-gradient(135deg, var(--brown), #6b3f20);
+  color: #fff; border: none; border-radius: 50px;
+  padding: 8px 20px; font-family: 'Tajawal',sans-serif;
+  font-size: 0.88rem; font-weight: 700; cursor: pointer;
+  transition: all .2s;
+}
+.card-play-btn:hover { background: var(--copper); transform: scale(1.04); }
+
+/* ── ROOMS SECTION ── */
+.rooms-section { background: var(--beige); }
+.rooms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 28px;
+}
+.room-card {
+  background: linear-gradient(145deg, #fff, var(--cream));
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  box-shadow: var(--shadow-md);
+  border: 1px solid rgba(196,124,58,0.15);
+  position: relative; overflow: hidden;
+  transition: all .3s;
+  animation: fadeUp .5s ease both;
+}
+.room-card::before {
+  content: '';
+  position: absolute; top: -40px; left: -40px;
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  background: rgba(196,124,58,0.07);
+}
+.room-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); }
+.room-lock {
+  position: absolute; top: 16px; left: 16px;
+  background: rgba(30,107,107,0.12); border-radius: 50px;
+  padding: 4px 12px; font-size: 0.78rem; color: var(--teal); font-weight: 700;
+}
+.room-icon { font-size: 2.8rem; margin-bottom: 16px; }
+.room-title { font-size: 1.2rem; font-weight: 800; color: var(--brown); margin-bottom: 8px; }
+.room-desc { font-size: 0.92rem; color: var(--text-soft); line-height: 1.7; margin-bottom: 20px; }
+.room-meta { display: flex; gap: 16px; margin-bottom: 20px; }
+.room-meta-item { font-size: 0.85rem; color: var(--text-mid); display: flex; align-items:center; gap:4px; }
+.room-btn {
+  width: 100%; background: var(--teal);
+  color: #fff; border: none; border-radius: 50px;
+  padding: 12px; font-family: 'Tajawal',sans-serif;
+  font-size: 0.95rem; font-weight: 700; cursor: pointer;
+  transition: all .25s;
+}
+.room-btn:hover { background: var(--teal-light); transform: translateY(-2px); }
+
+/* ── HOW IT WORKS ── */
+.how-section { background: var(--brown); }
+.how-section .section-title { color: #fff; }
+.how-section .section-tag { background: rgba(196,124,58,0.2); color: var(--copper-light); border-color: rgba(196,124,58,0.3); }
+.steps-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 32px; position: relative;
+}
+.step-card {
+  text-align: center;
+  animation: fadeUp .5s ease both;
+}
+.step-num {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: rgba(196,124,58,0.2); border: 2px solid rgba(196,124,58,0.4);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; font-weight: 900; color: var(--copper-light);
+  margin: 0 auto 16px;
+}
+.step-icon { font-size: 2.4rem; margin-bottom: 14px; }
+.step-title { font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 8px; }
+.step-desc { font-size: 0.9rem; color: rgba(255,255,255,0.6); line-height: 1.7; }
+
+/* ── FOOTER ── */
+footer {
+  background: #1a0e06;
+  color: rgba(255,255,255,0.7);
+  padding: 60px clamp(16px,5vw,80px) 30px;
+}
+.footer-grid {
+  display: grid; grid-template-columns: 2fr 1fr 1fr;
+  gap: 48px; margin-bottom: 48px;
+}
+.footer-brand { max-width: 300px; }
+.footer-logo-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 14px;
+}
+.footer-brand-name { font-size: 1.4rem; font-weight: 900; color: #fff; }
+.footer-desc { font-size: 0.9rem; line-height: 1.8; }
+.footer-heading { font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 16px; }
+.footer-links { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.footer-links a { color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.9rem; transition: color .2s; }
+.footer-links a:hover { color: var(--copper-light); }
+.footer-bottom {
+  border-top: 1px solid rgba(255,255,255,0.07);
+  padding-top: 24px;
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 12px;
+  font-size: 0.85rem;
+}
+.social-links { display: flex; gap: 12px; }
+.social-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(196,124,58,0.15);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--copper-light); text-decoration: none;
+  font-size: 1rem; transition: all .2s;
+}
+.social-btn:hover { background: var(--copper); color: #fff; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,0.55); backdrop-filter: blur(8px);
+  justify-content: center; align-items: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: #fff; border-radius: 20px;
+  padding: 40px; max-width: 420px; width: 90%;
+  text-align: center; animation: fadeUp .35s ease;
+  position: relative;
+}
+.modal-close {
+  position: absolute; top: 16px; left: 16px;
+  background: none; border: none; font-size: 1.4rem;
+  cursor: pointer; color: var(--text-soft);
+}
+.modal-planet { font-size: 3.5rem; margin-bottom: 16px; }
+.modal-title { font-size: 1.4rem; font-weight: 900; color: var(--brown); margin-bottom: 8px; }
+.modal-sub { font-size: 0.95rem; color: var(--text-soft); margin-bottom: 28px; line-height: 1.6; }
+.modal-google-btn {
+  width: 100%; background: var(--brown); color: #fff;
+  border: none; border-radius: 50px;
+  padding: 14px; font-family: 'Tajawal',sans-serif;
+  font-size: 1rem; font-weight: 700; cursor: pointer;
+  transition: all .25s; margin-bottom: 12px;
+}
+.modal-google-btn:hover { background: var(--copper); }
+.modal-note { font-size: 0.82rem; color: var(--text-soft); }
+
+/* ── GAME MODAL ── */
+.game-modal { max-width: 540px; }
+.game-modal-header {
+  background: linear-gradient(135deg, var(--brown), #6b3f20);
+  margin: -40px -40px 28px;
+  padding: 32px 40px;
+  border-radius: 20px 20px 0 0;
+  color: #fff;
+  text-align: right;
+}
+.game-modal-icon { font-size: 2.8rem; margin-bottom: 10px; }
+.game-modal-title { font-size: 1.5rem; font-weight: 900; }
+.game-modal-sub { font-size: 0.9rem; opacity: .7; }
+.players-setup { text-align: right; }
+.players-label { font-size: 1rem; font-weight: 700; color: var(--brown); margin-bottom: 12px; }
+.player-inputs { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.player-input {
+  width: 100%; padding: 12px 16px;
+  border: 1.5px solid rgba(74,46,26,0.15);
+  border-radius: var(--radius-sm);
+  font-family: 'Tajawal',sans-serif; font-size: 0.95rem;
+  color: var(--text-main); background: var(--cream);
+  transition: border-color .2s;
+  text-align: right; direction: rtl;
+}
+.player-input:focus { outline: none; border-color: var(--copper); }
+.add-player-btn {
+  background: none; border: 1.5px dashed rgba(196,124,58,0.4);
+  border-radius: var(--radius-sm); padding: 10px;
+  width: 100%; font-family: 'Tajawal',sans-serif;
+  color: var(--copper); font-size: 0.9rem; cursor: pointer;
+  transition: all .2s;
+}
+.add-player-btn:hover { background: rgba(196,124,58,0.06); }
+.start-game-btn {
+  width: 100%; background: linear-gradient(135deg, var(--copper), var(--copper-light));
+  color: #fff; border: none; border-radius: 50px;
+  padding: 14px; font-family: 'Tajawal',sans-serif;
+  font-size: 1.05rem; font-weight: 800; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(196,124,58,0.35);
+  transition: all .25s; margin-top: 8px;
+}
+.start-game-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(196,124,58,0.45); }
+
+/* ── PLAY SCREEN ── */
+.play-screen {
+  display: none;
+  position: fixed; inset: 0; z-index: 600;
+  background: linear-gradient(160deg, #2d1e0f, #1e4a4a);
+  padding: 24px;
+  flex-direction: column; align-items: center; justify-content: center;
+}
+.play-screen.active { display: flex; }
+.play-close {
+  position: absolute; top: 20px; right: 20px;
+  background: rgba(255,255,255,0.1); border: none; border-radius: 50%;
+  width: 40px; height: 40px; color: #fff; font-size: 1.2rem;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background .2s;
+}
+.play-close:hover { background: rgba(255,255,255,0.2); }
+.play-header { text-align: center; margin-bottom: 40px; }
+.play-game-name { font-size: 1rem; color: rgba(255,255,255,0.5); margin-bottom: 6px; }
+.play-round { font-size: 0.9rem; color: var(--copper-light); }
+.play-card {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(196,124,58,0.25);
+  border-radius: 20px; padding: 40px 32px;
+  max-width: 480px; width: 100%; text-align: center;
+  margin-bottom: 32px;
+  backdrop-filter: blur(10px);
+}
+.play-player-label { font-size: 0.9rem; color: rgba(255,255,255,0.5); margin-bottom: 10px; }
+.play-player-name {
+  font-size: 1.6rem; font-weight: 900; color: var(--copper-light);
+  margin-bottom: 28px;
+}
+.play-question {
+  font-size: 1.3rem; font-weight: 700; color: #fff;
+  line-height: 1.6;
+}
+.play-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.play-btn-next, .play-btn-skip {
+  border: none; border-radius: 50px;
+  padding: 12px 32px; font-family: 'Tajawal',sans-serif;
+  font-size: 1rem; font-weight: 700; cursor: pointer;
+  transition: all .25s;
+}
+.play-btn-next { background: var(--copper); color: #fff; box-shadow: 0 4px 16px rgba(196,124,58,.4); }
+.play-btn-next:hover { background: var(--copper-light); transform: translateY(-2px); }
+.play-btn-skip { background: rgba(255,255,255,0.08); color: rgba(255,255,255,.7); }
+.play-btn-skip:hover { background: rgba(255,255,255,.15); }
+
+.pass-message {
+  display: none;
+  background: rgba(196,124,58,0.15);
+  border: 1px solid rgba(196,124,58,0.3);
+  border-radius: var(--radius); padding: 20px;
+  color: var(--copper-light); font-size: 1.1rem; font-weight: 700;
+  text-align: center; margin-bottom: 16px;
+  max-width: 480px; width: 100%;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .footer-grid { grid-template-columns: 1fr; gap: 28px; }
+  .stats-bar { gap: 0; }
+  .stat-item { padding: 10px 16px; }
+  .stat-item::after { display:none; }
+}
+
+/* ── SCROLL ANIMATIONS ── */
+.reveal {
+  opacity: 0; transform: translateY(28px);
+  transition: opacity .6s ease, transform .6s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="#" class="nav-brand">
+    <svg class="nav-logo-svg" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="20" cy="20" r="10" fill="#4a2e1a"/>
+      <ellipse cx="20" cy="20" rx="18" ry="5" stroke="#c47c3a" stroke-width="2" fill="none" transform="rotate(-15 20 20)"/>
+      <circle cx="20" cy="14" r="2" fill="#c47c3a" opacity=".7"/>
+      <circle cx="28" cy="10" r="1.2" fill="#c47c3a" opacity=".5"/>
+    </svg>
+    <span class="nav-brand-text">ساتورن</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#games">الألعاب</a></li>
+    <li><a href="#rooms">الغرف</a></li>
+    <li><a href="#how">كيف يعمل</a></li>
+  </ul>
+  <div class="nav-actions">
+    <button id="loginBtn" onclick="openLoginModal()">
+      <span>🪐</span> تسجيل الدخول
+    </button>
+    <div id="userInfo">
+      <div class="user-avatar">م</div>
+      <span class="user-name">المستخدم</span>
+      <button class="logout-btn" onclick="handleLogout()">خروج</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-shapes">
+    <div class="orbit orbit-1"></div>
+    <div class="orbit orbit-2"></div>
+    <div class="orbit orbit-3"></div>
+    <div class="star-field" id="starField"></div>
+  </div>
+
+  <!-- Floating planet -->
+  <svg class="hero-planet" style="top:15%;left:8%;width:80px;opacity:.6;animation-delay:.5s" viewBox="0 0 80 80" fill="none">
+    <circle cx="40" cy="40" r="18" fill="#4a2e1a" opacity=".9"/>
+    <ellipse cx="40" cy="40" rx="35" ry="9" stroke="#c47c3a" stroke-width="2" fill="none" transform="rotate(-20 40 40)"/>
+  </svg>
+  <svg class="hero-planet" style="bottom:20%;right:6%;width:50px;opacity:.5;animation-delay:2s" viewBox="0 0 50 50" fill="none">
+    <circle cx="25" cy="25" r="10" fill="#1e6b6b" opacity=".8"/>
+    <ellipse cx="25" cy="25" rx="22" ry="5" stroke="#2a8f8f" stroke-width="1.5" fill="none" transform="rotate(-15 25 25)"/>
+  </svg>
+
+  <div class="hero-content">
+    <div class="hero-badge">🌟 أكثر من 126 لعبة في مكان واحد</div>
+    <h1 class="hero-title">العب مع <span>عائلتك</span><br>وأصدقائك بلا حدود</h1>
+    <p class="hero-sub">ساتورن هو كونك الخاص للترفيه — ألعاب تفاعلية، غرف جماعية، وتحديات لا تنتهي. لا إنترنت؟ لا مشكلة!</p>
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="document.getElementById('games').scrollIntoView({behavior:'smooth'})">🎮 استكشف الألعاب</button>
+      <button class="btn-outline" onclick="document.getElementById('rooms').scrollIntoView({behavior:'smooth'})">👥 الغرف الجماعية</button>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item reveal">
+    <span class="stat-num">50+</span>
+    <span class="stat-label">ألعاب شعبية</span>
+  </div>
+  <div class="stat-item reveal" style="animation-delay:.1s">
+    <span class="stat-num">12+</span>
+    <span class="stat-label">ألعاب جديدة</span>
+  </div>
+  <div class="stat-item reveal" style="animation-delay:.2s">
+    <span class="stat-num">23+</span>
+    <span class="stat-label">ألعاب سريعة</span>
+  </div>
+  <div class="stat-item reveal" style="animation-delay:.3s">
+    <span class="stat-num">18+</span>
+    <span class="stat-label">ألعاب جماعية</span>
+  </div>
+  <div class="stat-item reveal" style="animation-delay:.4s">
+    <span class="stat-num">126+</span>
+    <span class="stat-label">كل الألعاب</span>
+  </div>
+</div>
+
+<!-- GAMES SECTION -->
+<section id="games">
+  <div class="section-header reveal">
+    <div class="section-tag">🎯 مكتبة الألعاب</div>
+    <h2 class="section-title">اختر لعبتك المفضلة</h2>
+    <p class="section-sub">من الألغاز إلى الحركة، عندنا اللعبة المناسبة لكل مناسبة</p>
+  </div>
+
+  <div class="filter-bar reveal">
+    <button class="filter-btn active" onclick="filterGames('all', this)">الكل</button>
+    <button class="filter-btn" onclick="filterGames('action', this)">حركة</button>
+    <button class="filter-btn" onclick="filterGames('puzzle', this)">ألغاز</button>
+    <button class="filter-btn" onclick="filterGames('social', this)">اجتماعي</button>
+    <button class="filter-btn" onclick="filterGames('creative', this)">إبداعي</button>
+    <button class="filter-btn" onclick="filterGames('team', this)">فرق</button>
+    <button class="filter-btn" onclick="filterGames('trivia', this)">معلومات</button>
+  </div>
+
+  <div class="games-grid" id="gamesGrid"></div>
+</section>
+
+<!-- ROOMS SECTION -->
+<section id="rooms" class="rooms-section">
+  <div class="section-header reveal">
+    <div class="section-tag">🏡 غرف خاصة</div>
+    <h2 class="section-title">غرف عائلية وأصدقاء</h2>
+    <p class="section-sub">ألعاب جماعية تحتاج إلى تسجيل الدخول — استمتعوا معًا!</p>
+  </div>
+
+  <div class="rooms-grid">
+    <div class="room-card reveal" style="animation-delay:.1s">
+      <div class="room-lock">🔒 يتطلب تسجيل</div>
+      <div class="room-icon">🌌</div>
+      <h3 class="room-title">غرفة الكون المجهول</h3>
+      <p class="room-desc">رحلة استكشافية حيث كل لاعب يختبئ خلف شخصية كونية — من الجاسوس ومن الضحية؟</p>
+      <div class="room-meta">
+        <span class="room-meta-item">👥 4–10 لاعبين</span>
+        <span class="room-meta-item">⏱ 30 دقيقة</span>
+      </div>
+      <button class="room-btn" onclick="requireLogin()">انضم للغرفة ← </button>
+    </div>
+    <div class="room-card reveal" style="animation-delay:.2s">
+      <div class="room-lock">🔒 يتطلب تسجيل</div>
+      <div class="room-icon">🪐</div>
+      <h3 class="room-title">تحدي ساتورن الكبير</h3>
+      <p class="room-desc">بطولة جماعية تجمع فريقين في منافسة من الأسئلة والتحديات عبر مراحل متعددة.</p>
+      <div class="room-meta">
+        <span class="room-meta-item">👥 6–20 لاعبًا</span>
+        <span class="room-meta-item">⏱ 60 دقيقة</span>
+      </div>
+      <button class="room-btn" onclick="requireLogin()">انضم للغرفة ← </button>
+    </div>
+    <div class="room-card reveal" style="animation-delay:.3s">
+      <div class="room-lock">🔒 يتطلب تسجيل</div>
+      <div class="room-icon">⭐</div>
+      <h3 class="room-title">ليلة النجوم</h3>
+      <p class="room-desc">جلسة مسائية ممتعة بأسئلة ترفيهية وتحديات إبداعية تناسب جميع الأعمار.</p>
+      <div class="room-meta">
+        <span class="room-meta-item">👥 3–8 لاعبين</span>
+        <span class="room-meta-item">⏱ 45 دقيقة</span>
+      </div>
+      <button class="room-btn" onclick="requireLogin()">انضم للغرفة ← </button>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" class="how-section">
+  <div class="section-header reveal">
+    <div class="section-tag">🚀 خطوات بسيطة</div>
+    <h2 class="section-title">كيف تبدأ اللعب؟</h2>
+  </div>
+  <div class="steps-grid">
+    <div class="step-card reveal" style="animation-delay:.1s">
+      <div class="step-icon">🎯</div>
+      <div class="step-num">١</div>
+      <h3 class="step-title">اختر لعبتك</h3>
+      <p class="step-desc">تصفح مكتبتنا الضخمة واختر اللعبة التي تناسب مزاجك وعدد اللاعبين</p>
+    </div>
+    <div class="step-card reveal" style="animation-delay:.2s">
+      <div class="step-icon">👥</div>
+      <div class="step-num">٢</div>
+      <h3 class="step-title">أضف اللاعبين</h3>
+      <p class="step-desc">أدخل أسماء المشاركين — من 2 لاعبين حتى 20 لاعبًا في وقت واحد</p>
+    </div>
+    <div class="step-card reveal" style="animation-delay:.3s">
+      <div class="step-icon">📱</div>
+      <div class="step-num">٣</div>
+      <h3 class="step-title">مرر الهاتف وانبسط</h3>
+      <p class="step-desc">كل لاعب يرى دوره، يقرأ التحدي، ويمرر الهاتف — بدون إنترنت!</p>
+    </div>
+    <div class="step-card reveal" style="animation-delay:.4s">
+      <div class="step-icon">🏆</div>
+      <div class="step-num">٤</div>
+      <h3 class="step-title">احتفلوا بالفائز</h3>
+      <p class="step-desc">النقاط تُحسب تلقائيًا والفائز يُعلن في نهاية الجولة بأسلوب مميز</p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="footer-logo-row">
+        <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="10" fill="#c47c3a" opacity=".9"/>
+          <ellipse cx="20" cy="20" rx="18" ry="5" stroke="#e09b5a" stroke-width="2" fill="none" transform="rotate(-15 20 20)"/>
+        </svg>
+        <span class="footer-brand-name">ساتورن</span>
+      </div>
+      <p class="footer-desc">منصة ألعاب عائلية وجماعية مُلهِمة — تُعيد إحياء المتعة الحقيقية بدون شاشات منفصلة.</p>
+    </div>
+    <div>
+      <h4 class="footer-heading">الألعاب</h4>
+      <ul class="footer-links">
+        <li><a href="#">الألعاب الشعبية</a></li>
+        <li><a href="#">الألعاب الجديدة</a></li>
+        <li><a href="#">الألعاب السريعة</a></li>
+        <li><a href="#">الغرف الجماعية</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4 class="footer-heading">المنصة</h4>
+      <ul class="footer-links">
+        <li><a href="#">عن ساتورن</a></li>
+        <li><a href="#">سياسة الخصوصية</a></li>
+        <li><a href="#">الشروط والأحكام</a></li>
+        <li><a href="#">تواصل معنا</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 ساتورن — جميع الحقوق محفوظة 🪐</span>
+    <div class="social-links">
+      <a href="#" class="social-btn">𝕏</a>
+      <a href="#" class="social-btn">📸</a>
+      <a href="#" class="social-btn">💬</a>
+    </div>
+  </div>
+</footer>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="loginModal" onclick="closeIfOverlay(event,'loginModal')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('loginModal')">✕</button>
+    <div class="modal-planet">🪐</div>
+    <h2 class="modal-title">أهلًا بك في ساتورن!</h2>
+    <p class="modal-sub">سجّل دخولك للوصول إلى الغرف الجماعية والمحتوى الحصري</p>
+    <button class="modal-google-btn" onclick="handleLogin()">
+      🌐 تسجيل الدخول بـ Google
+    </button>
+    <p class="modal-note">يمكنك تصفح الألعاب الفردية بدون تسجيل دخول</p>
+  </div>
+</div>
+
+<!-- DEMO NOTE MODAL -->
+<div class="modal-overlay" id="demoModal" onclick="closeIfOverlay(event,'demoModal')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('demoModal')">✕</button>
+    <div class="modal-planet">⚙️</div>
+    <h2 class="modal-title">وضع التجربة</h2>
+    <p class="modal-sub">هذا النموذج التجريبي. لتفعيل Firebase، أضف مفاتيح مشروعك في إعدادات firebaseConfig.</p>
+    <button class="modal-google-btn" onclick="closeModal('demoModal')">فهمت، شكرًا!</button>
+  </div>
+</div>
+
+<!-- GAME SETUP MODAL -->
+<div class="modal-overlay" id="gameModal" onclick="closeIfOverlay(event,'gameModal')">
+  <div class="modal game-modal">
+    <button class="modal-close" onclick="closeModal('gameModal')">✕</button>
+    <div class="game-modal-header">
+      <div class="game-modal-icon" id="modalGameIcon">🎮</div>
+      <div class="game-modal-title" id="modalGameTitle">اسم اللعبة</div>
+      <div class="game-modal-sub" id="modalGameSub">وصف اللعبة</div>
+    </div>
+    <div class="players-setup">
+      <div class="players-label">👥 أضف أسماء اللاعبين</div>
+      <div class="player-inputs" id="playerInputs">
+        <input class="player-input" placeholder="اسم اللاعب الأول" />
+        <input class="player-input" placeholder="اسم اللاعب الثاني" />
+      </div>
+      <button class="add-player-btn" onclick="addPlayerInput()">+ أضف لاعبًا</button>
+      <button class="start-game-btn" onclick="startGame()">🚀 ابدأ اللعبة!</button>
+    </div>
+  </div>
+</div>
+
+<!-- PLAY SCREEN -->
+<div class="play-screen" id="playScreen">
+  <button class="play-close" onclick="closePlay()">✕</button>
+  <div class="play-header">
+    <div class="play-game-name" id="playGameName"></div>
+    <div class="play-round" id="playRound"></div>
+  </div>
+  <div class="pass-message" id="passMessage">
+    📱 مرر الهاتف إلى اللاعب التالي!
+  </div>
+  <div class="play-card" id="playCard">
+    <div class="play-player-label">دور اللاعب</div>
+    <div class="play-player-name" id="playPlayerName"></div>
+    <div class="play-question" id="playQuestion"></div>
+  </div>
+  <div class="play-actions">
+    <button class="play-btn-next" onclick="nextTurn()">التالي ← </button>
+    <button class="play-btn-skip" onclick="skipTurn()">تخطي</button>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const gamesData = [
+  {
+    id: 1, icon: '🌋', category: 'action',
+    title: 'أنا تحت الضغط',
+    desc: 'تحديات جنونية تحت ضغط الوقت — من يكمل أكثر يفوز!',
+    rating: 5, players: '2–8 لاعبين',
+    badge: 'badge-action', badgeLabel: 'حركة',
+    questions: [
+      'اذكر 5 ألوان في 10 ثوانٍ!',
+      'قلّد صوت 3 حيوانات مختلفة!',
+      'العب وأنت تغمض عينيك وامشِ 5 خطوات!',
+      'اذكر 5 أطعمة تبدأ بحرف الباء!',
+      'افرد ذراعيك وابقَ ثابتًا لمدة 15 ثانية!',
+    ]
+  },
+  {
+    id: 2, icon: '🔭', category: 'puzzle',
+    title: 'ألغاز الفضاء',
+    desc: 'أسئلة ذكاء وألغاز تحتاج تفكيرًا خارج الصندوق',
+    rating: 5, players: '1–6 لاعبين',
+    badge: 'badge-puzzle', badgeLabel: 'ألغاز',
+    questions: [
+      'لديّ أربعة أرجل لكن لا أمشي. ما أنا؟',
+      'ما الشيء الذي يمكنك إمساكه بيدك اليمنى لكن لا يمكنك إمساكه بيدك اليسرى؟',
+      'أكلت وشربت وما تركت لهم ما يكفي — ما هذا؟',
+      'كلما أزلت منه زاد. ما هو؟',
+      'الفقير يملكه والغني يحتاجه. ما هو؟',
+    ]
+  },
+  {
+    id: 3, icon: '😂', category: 'social',
+    title: 'هل أنت تعرفني؟',
+    desc: 'اكتشف كم يعرفك أصدقاؤك حقًا بأسئلة مضحكة',
+    rating: 4, players: '3–10 لاعبين',
+    badge: 'badge-social', badgeLabel: 'اجتماعي',
+    questions: [
+      'من في المجموعة يأكل أكثر من غيره؟',
+      'من يتأخر دائمًا على المواعيد؟',
+      'من أكثر شخص يضحككم؟',
+      'من سيصبح مشهورًا في المستقبل؟',
+      'من ينام أسرع من البقية؟',
+    ]
+  },
+  {
+    id: 4, icon: '🎨', category: 'creative',
+    title: 'ارسم وخمّن',
+    desc: 'ارسم الكلمة بدون كلام وخلّ فريقك يخمّن!',
+    rating: 5, players: '4–12 لاعبًا',
+    badge: 'badge-creative', badgeLabel: 'إبداعي',
+    questions: [
+      'ارسم: كوكب المشتري',
+      'ارسم: رجل على القمر',
+      'ارسم: ثعبان في غابة',
+      'ارسم: سيارة تطير',
+      'ارسم: مطعم على الشاطئ',
+    ]
+  },
+  {
+    id: 5, icon: '⚽', category: 'team',
+    title: 'تحدي الفرق',
+    desc: 'انقسموا لفريقين وتنافسوا في تحديات جماعية متنوعة',
+    rating: 4, players: '6–20 لاعبًا',
+    badge: 'badge-team', badgeLabel: 'فرق',
+    questions: [
+      'الفريق يغني معًا: أغنية فيها كلمة "حب"',
+      'كل فرد في الفريق يذكر دولة عربية — بدون تكرار!',
+      'الفريق يرتب أفراده من الأكبر للأصغر في 30 ثانية',
+      'كل فرد في الفريق يقلد شخصية كرتونية',
+      'الفريق يؤلف جملة كل شخص يضيف كلمة',
+    ]
+  },
+  {
+    id: 6, icon: '💡', category: 'trivia',
+    title: 'من سيربح المليون؟',
+    desc: 'أسئلة ثقافية ومعلومات عامة من كل المجالات',
+    rating: 5, players: '2–15 لاعبًا',
+    badge: 'badge-trivia', badgeLabel: 'معلومات',
+    questions: [
+      'ما هو أكبر كوكب في المجموعة الشمسية؟',
+      'في أي دولة بنيت أهرامات الجيزة؟',
+      'من هو مخترع الهاتف؟',
+      'كم عدد دول العالم تقريبًا؟',
+      'ما هي اللغة الأكثر انتشارًا في العالم؟',
+    ]
+  },
+  {
+    id: 7, icon: '🎭', category: 'social',
+    title: 'أنا لاأكذب',
+    desc: 'قل حقيقة أو أكذوبة — وخلّ الآخرين يكتشفوا الفرق!',
+    rating: 4, players: '3–8 لاعبين',
+    badge: 'badge-social', badgeLabel: 'اجتماعي',
+    questions: [
+      'قل حقيقة أو أكذوبة عن طفولتك',
+      'قل حقيقة أو أكذوبة عن موهبة تملكها',
+      'قل حقيقة أو أكذوبة عن أغرب شيء فعلته',
+      'قل حقيقة أو أكذوبة عن خوف يخيفك',
+      'قل حقيقة أو أكذوبة عن حلم غريب حلمته',
+    ]
+  },
+  {
+    id: 8, icon: '🌟', category: 'action',
+    title: 'نجم الحفلة',
+    desc: 'تحديات جرأة وتسلية خفيفة تناسب جميع الأعمار',
+    rating: 5, players: '2–10 لاعبين',
+    badge: 'badge-action', badgeLabel: 'حركة',
+    questions: [
+      'قلّد أحد الحاضرين بدون كلام',
+      'اختر شخصًا وقل له شيئًا تحبه فيه',
+      'اروِ نكتة — إذا لم يضحكوا ادفع غرامة!',
+      'اختار موسيقى وارقص لمدة 10 ثوانٍ',
+      'أجب: ما الأكل الذي تكرهه أكثر من غيره؟',
+    ]
+  },
+];
+
+let currentGame = null;
+let currentPlayers = [];
+let currentTurnIndex = 0;
+let currentQuestionIndex = 0;
+let roundNum = 1;
+let showingPass = false;
+
+// ── RENDER GAMES ──
+function renderGames(filter = 'all') {
+  const grid = document.getElementById('gamesGrid');
+  const filtered = filter === 'all' ? gamesData : gamesData.filter(g => g.category === filter);
+  grid.innerHTML = filtered.map((g, i) => `
+    <div class="game-card" style="animation-delay:${i * 0.07}s" onclick="openGameModal(${g.id})">
+      <div class="card-glow"></div>
+      <div class="card-header">
+        <div class="card-icon" style="background:var(--beige)">${g.icon}</div>
+        <span class="card-badge ${g.badge}">${g.badgeLabel}</span>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">${g.title}</h3>
+        <p class="card-desc">${g.desc}</p>
+      </div>
+      <div class="card-footer">
+        <div>
+          <div class="card-stars">${'★'.repeat(g.rating)}${'☆'.repeat(5-g.rating)}</div>
+          <div class="card-players">👤 ${g.players}</div>
+        </div>
+        <button class="card-play-btn">العب</button>
+      </div>
+    </div>
+  `).join('');
+  observeReveal();
+}
+
+function filterGames(cat, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGames(cat);
+}
+
+// ── GAME MODAL ──
+function openGameModal(id) {
+  currentGame = gamesData.find(g => g.id === id);
+  if (!currentGame) return;
+  document.getElementById('modalGameIcon').textContent = currentGame.icon;
+  document.getElementById('modalGameTitle').textContent = currentGame.title;
+  document.getElementById('modalGameSub').textContent = currentGame.desc;
+  document.getElementById('playerInputs').innerHTML = `
+    <input class="player-input" placeholder="اسم اللاعب الأول" />
+    <input class="player-input" placeholder="اسم اللاعب الثاني" />
+  `;
+  openModal('gameModal');
+}
+
+function addPlayerInput() {
+  const container = document.getElementById('playerInputs');
+  const count = container.querySelectorAll('input').length + 1;
+  const input = document.createElement('input');
+  input.className = 'player-input';
+  input.placeholder = `اسم اللاعب ${toArabicNum(count)}`;
+  container.appendChild(input);
+}
+
+function toArabicNum(n) {
+  return n.toString().replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+}
+
+function startGame() {
+  const inputs = document.querySelectorAll('#playerInputs .player-input');
+  const players = [...inputs].map(i => i.value.trim()).filter(Boolean);
+  if (players.length < 2) { alert('أضف لاعبَين على الأقل!'); return; }
+  currentPlayers = players;
+  currentTurnIndex = 0;
+  currentQuestionIndex = 0;
+  roundNum = 1;
+  showingPass = false;
+  closeModal('gameModal');
+  showPlayScreen();
+}
+
+function showPlayScreen() {
+  const ps = document.getElementById('playScreen');
+  ps.classList.add('active');
+  document.getElementById('playGameName').textContent = currentGame.title;
+  updatePlayCard();
+}
+
+function updatePlayCard() {
+  const q = currentGame.questions[currentQuestionIndex % currentGame.questions.length];
+  const player = currentPlayers[currentTurnIndex];
+  document.getElementById('playPlayerName').textContent = player;
+  document.getElementById('playQuestion').textContent = q;
+  document.getElementById('playRound').textContent = `الجولة ${toArabicNum(roundNum)}`;
+  document.getElementById('passMessage').style.display = 'none';
+  document.getElementById('playCard').style.display = 'block';
+}
+
+function nextTurn() {
+  if (showingPass) {
+    showingPass = false;
+    document.getElementById('passMessage').style.display = 'none';
+    updatePlayCard();
+    return;
+  }
+  showingPass = true;
+  document.getElementById('playCard').style.display = 'none';
+  document.getElementById('passMessage').style.display = 'block';
+  currentTurnIndex = (currentTurnIndex + 1) % currentPlayers.length;
+  currentQuestionIndex++;
+  if (currentTurnIndex === 0) roundNum++;
+}
+
+function skipTurn() {
+  currentQuestionIndex++;
+  updatePlayCard();
+}
+
+function closePlay() {
+  document.getElementById('playScreen').classList.remove('active');
+}
+
+// ── MODALS ──
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+function closeIfOverlay(e, id) {
+  if (e.target.id === id) closeModal(id);
+}
+function openLoginModal() { openModal('loginModal'); }
+function showDemoModal() { closeModal('loginModal'); openModal('demoModal'); }
+function requireLogin() {
+  if (!window.currentUser) { openLoginModal(); }
+}
+
+// ── STARS ──
+function createStars() {
+  const sf = document.getElementById('starField');
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 3 + 1;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      top:${Math.random()*100}%; left:${Math.random()*100}%;
+      animation-duration:${2+Math.random()*4}s;
+      animation-delay:${Math.random()*3}s;
+    `;
+    sf.appendChild(s);
+  }
+}
+
+// ── SCROLL REVEAL ──
+function observeReveal() {
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+}
+
+// ── INIT ──
+createStars();
+renderGames();
+observeReveal();
+</script>
+</body>
+</html>
